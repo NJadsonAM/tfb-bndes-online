@@ -7,6 +7,8 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { handleTfbScheduledSync } from "../tfb-scheduled";
+import { cacheToApi, getCachedTfb, isCacheFromToday, syncOfficialTfb } from "../tfb";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -36,6 +38,24 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+  app.post("/api/scheduled/tfb-sync", handleTfbScheduledSync);
+  app.get("/api/tfb", async (_req, res) => {
+    try {
+      const cached = await getCachedTfb();
+      if (!cached) return res.status(404).json({ sucesso: false, mensagem: "Cache TFB ainda não disponível." });
+      return res.json({ sucesso: true, data: cacheToApi(cached) });
+    } catch (error) {
+      return res.status(500).json({ sucesso: false, mensagem: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  app.post("/api/tfb/sync", async (_req, res) => {
+    try {
+      const synced = await syncOfficialTfb();
+      return res.json({ sucesso: true, data: cacheToApi(synced) });
+    } catch (error) {
+      return res.status(500).json({ sucesso: false, mensagem: error instanceof Error ? error.message : String(error) });
+    }
+  });
   // tRPC API
   app.use(
     "/api/trpc",
@@ -58,8 +78,20 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  server.listen(port, () => {
+  server.listen(port, async () => {
     console.log(`Server running on http://localhost:${port}/`);
+    try {
+      const cached = await getCachedTfb();
+      if (!isCacheFromToday(cached)) {
+        console.log("[TFB] Cache ausente ou desatualizado; sincronizando com o BNDES...");
+        await syncOfficialTfb();
+        console.log("[TFB] Sincronização inicial concluída.");
+      } else {
+        console.log("[TFB] Cache do dia atual disponível.");
+      }
+    } catch (error) {
+      console.error("[TFB] Falha na sincronização inicial:", error);
+    }
   });
 }
 

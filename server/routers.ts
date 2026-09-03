@@ -2,6 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
+import { cacheToApi, getCachedTfb, syncOfficialTfb } from "./tfb";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -17,12 +18,16 @@ export const appRouter = router({
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  tfb: router({
+    cached: publicProcedure.query(async () => {
+      const cached = await getCachedTfb();
+      return { data: cacheToApi(cached), synchronized: Boolean(cached) };
+    }),
+    sync: publicProcedure.mutation(async () => {
+      const synced = await syncOfficialTfb();
+      return { data: cacheToApi(synced), synchronized: true };
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

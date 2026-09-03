@@ -1,5 +1,27 @@
 {
   "version": "7",
   "dialect": "mysql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1786987739527,
+      "tag": "0000_tiresome_mastermind",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1786987931681,
+      "tag": "0001_burly_morph",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1786994216395,
+      "tag": "0002_regular_marvel_boy",
+      "breakpoints": true
+    }
+  ]
 }
