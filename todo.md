@@ -14,3 +14,6 @@
 - [x] Testar e ajustar a experiência mobile (abas, formulários, tabelas e modal) em viewport pequena
 - [x] Executar simulação em viewport mobile e validar visualmente a tabela de resultados e o modal de proposta com screenshots do estado gerado
 - [x] Ajustar, se necessário, overflow/legibilidade da tabela e ações do modal no mobile antes de marcar a responsividade mobile como concluída
+- [x] Incluir Rendimento da Cota Capital no PDF destinado ao cooperado
+- [x] Atualizar testes do PDF do cooperado e criar checkpoint da alteração
+- [ ] Criar novo checkpoint após a alteração do PDF do cooperado e a validação final dos testes/build

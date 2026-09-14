@@ -4,7 +4,7 @@ import { buildProposalPdf } from "../client/src/lib/proposalPdf";
 
 const logoDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
-function buildTestPdf(cooperative = { name: "Sudoeste", code: "004", cnpj: "03.985.375/0001-46" }, document = cooperative.cnpj, investmentCnpj = cooperative.cnpj, audience: "cooperativa" | "cooperado" = "cooperativa", longSchedule = false, productKey: "procapcred" | "move" = "procapcred", withLogo = true) {
+function buildTestPdf(cooperative = { name: "Sudoeste", code: "004", cnpj: "03.985.375/0001-46" }, document = cooperative.cnpj, investmentCnpj = cooperative.cnpj, audience: "cooperativa" | "cooperado" = "cooperativa", longSchedule = false, productKey: "procapcred" | "move" = "procapcred", withLogo = true, capitalYield = null as { annualSelic: number; monthlyRate: number; finalCapital: number; capitalGain: number; costGainDifference: number } | null) {
   const result = {
       totalInterest: 20130.95,
     totalPrincipal: 50000,
@@ -19,7 +19,7 @@ function buildTestPdf(cooperative = { name: "Sudoeste", code: "004", cnpj: "03.9
       phone: "(69) 99999-9999", email: "teste@example.com", agency: cooperative.code, cooperative: cooperative.name, cooperativeCode: cooperative.code, cooperativeCnpj: cooperative.cnpj, capitalSocialCharacterization: "Empresa brasileira sem participação estrangeira", investmentCnpj,
       cnae: "K6424704: COOPERATIVAS DE CREDITO RURAL", investmentLocation: "Porto Velho", investmentState: "RO", objective: "Outro", annualRevenue: "R$ 300.000,00", groupRevenue: "R$ 350.000,00", leaderDocument: "", contractReference: "", investmentDetails: "", guarantee: "Sem Garantia",
     },
-    productKey, productTitle: productKey === "move" ? "BNDES Move Motoristas" : "BNDES Procapcred", subproductName: productKey === "move" ? "MOVE MOTORISTAS" : "Procapcred Norte/Nordeste", amount: 50000, periodicity: "mensal", term: 60, months: 60, grace: 0, amortization: "SAC", releaseDays: 30, hasTfb: productKey !== "move", tfb: productKey === "move" ? null : 15.593, fixedRate: productKey === "move" ? 2.5 : null, spreadBndes: productKey === "move" ? 0 : 0.95, cooperativeSpread: productKey === "move" ? 3 : 0.5, annualRate: productKey === "move" ? 5.5 : 17.043, result, capitalYield: null, logoDataUrl: withLogo ? logoDataUrl : undefined, audience,
+    productKey, productTitle: productKey === "move" ? "BNDES Move Motoristas" : "BNDES Procapcred", subproductName: productKey === "move" ? "MOVE MOTORISTAS" : "Procapcred Norte/Nordeste", amount: 50000, periodicity: "mensal", term: 60, months: 60, grace: 0, amortization: "SAC", releaseDays: 30, hasTfb: productKey !== "move", tfb: productKey === "move" ? null : 15.593, fixedRate: productKey === "move" ? 2.5 : null, spreadBndes: productKey === "move" ? 0 : 0.95, cooperativeSpread: productKey === "move" ? 3 : 0.5, annualRate: productKey === "move" ? 5.5 : 17.043, result, capitalYield, logoDataUrl: withLogo ? logoDataUrl : undefined, audience,
   });
 }
 
@@ -57,6 +57,23 @@ describe("buildProposalPdf", () => {
     expect(text).not.toContain("Composição da taxa");
     expect(text).not.toContain("Spread cooperativa");
     expect(text).not.toContain("0,5% a.a.");
+  });
+
+  it("inclui o Rendimento da Cota Capital no PDF do cooperado", () => {
+    const output = "/tmp/proposta-cooperado-rendimento-cota.pdf";
+    const { doc } = buildTestPdf(undefined, undefined, undefined, "cooperado", false, "procapcred", true, {
+      annualSelic: 10.5,
+      monthlyRate: 0.0083,
+      finalCapital: 53100,
+      capitalGain: 3100,
+      costGainDifference: -15000,
+    });
+    doc.save(output);
+    const text = execFileSync("pdftotext", ["-layout", output, "-"], { encoding: "utf8" });
+    expect(text).toContain("Rendimento da Cota Capital");
+    expect(text).toContain("Selic considerada");
+    expect(text).toContain("Capital final projetado");
+    expect(text).toContain("R$ 53.100,00");
   });
 
   it("mantém resumo e cronograma em ordem e paginação nos dois modos", () => {

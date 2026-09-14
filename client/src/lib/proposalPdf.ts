@@ -162,7 +162,7 @@ export function buildProposalPdf(options: ProposalPdfOptions): ProposalPdfResult
     ["Total pago", money.format(result.totalPaid)],
   ]);
 
-  if (capitalYield && !isCooperadoPdf) {
+  if (capitalYield) {
     section("Rendimento da Cota Capital — Procapcred");
     rows([
       ["Selic considerada", `${number.format(capitalYield.annualSelic)}% a.a. / ${number.format(capitalYield.monthlyRate * 100)}% a.m.`],
